@@ -1,0 +1,170 @@
+// -----------------------------------------------------------------------------
+// General & Clipboard (Replaces history-limit, base-index, & tmux-yank)
+// Translated from ../../.tmux.conf
+// -----------------------------------------------------------------------------
+scroll_buffer_size 100000
+copy_command "pbcopy"
+copy_on_select true
+default_shell "zsh"
+theme "nord"
+
+// Editor used when editing scrollback (your tmux copy-mode-vi + tmux-yank replacement)
+// Make sure your nvim/vim config has `set clipboard+=unnamedplus` so `y` copies to pbcopy
+scrollback_editor "nvim"
+
+// -----------------------------------------------------------------------------
+// Plugins: autolock locks Zellij while nvim/vim is focused (for zellij-nav.nvim)
+// -----------------------------------------------------------------------------
+plugins {
+    autolock location="file:~/.config/zellij/plugins/zellij-autolock.wasm" {
+        is_enabled true
+        lock_regex "^(nvim|vim)$"
+    }
+}
+
+load_plugins {
+    autolock
+}
+
+// -----------------------------------------------------------------------------
+// Keybindings
+// -----------------------------------------------------------------------------
+keybinds clear-defaults=true {
+    // Active in every mode, including Locked (i.e. while nvim is focused)
+    shared {
+        // Window (Tab) navigation: Alt+j / Alt+k
+        bind "Alt j" { GoToPreviousTab; }
+        bind "Alt k" { GoToNextTab; }
+    }
+
+    // tmux-like prefix (`): also works while locked (nvim focused), so it goes to zellij
+    shared_among "normal" "locked" {
+        bind "`" { SwitchToMode "tmux"; }
+    }
+
+    // Locked mode: zellij-autolock locks while nvim/vim is focused, so keys reach nvim.
+    // Manual escape hatch back to normal mode: Alt+.
+    locked {
+        bind "Alt ." { SwitchToMode "normal"; }
+    }
+
+    // Pane navigation: Ctrl+h/j/k/l (unlocked only; nvim handles them itself via zellij-nav.nvim)
+    shared_except "locked" {
+        bind "Alt ." { SwitchToMode "locked"; }
+        bind "Ctrl h" { MoveFocus "Left"; }
+        bind "Ctrl j" { MoveFocus "Down"; }
+        bind "Ctrl k" { MoveFocus "Up"; }
+        bind "Ctrl l" { MoveFocus "Right"; }
+    }
+
+    // Normal mode: active at all times without a prefix
+    normal {
+        // Move current tab left/right: Ctrl+Shift+Left/Right
+        bind "Ctrl Shift Left" { MoveTab "Left"; }
+        bind "Ctrl Shift Right" { MoveTab "Right"; }
+
+        // Resize panes: Shift+Arrows & Alt+Arrows
+        bind "Shift Left" { Resize "Increase Left"; }
+        bind "Shift Right" { Resize "Increase Right"; }
+        bind "Shift Down" { Resize "Increase Down"; }
+        bind "Shift Up" { Resize "Increase Up"; }
+        bind "Alt Left" { Resize "Increase Left"; }
+        bind "Alt Right" { Resize "Increase Right"; }
+        bind "Alt Down" { Resize "Increase Down"; }
+        bind "Alt Up" { Resize "Increase Up"; }
+
+        // Enter Scroll / Search mode directly with Shift+PageUp (matches your xterm override)
+        bind "Shift PageUp" { SwitchToMode "scroll"; PageScrollUp; }
+
+        // Zellij OSC 7501 Agent Inbox (shows Copilot CLI / agent status across panes)
+        bind "Alt i" {
+            LaunchOrFocusPlugin "zellij:session-manager" {
+                floating true
+            };
+        }
+    }
+
+    // Prefix mode: triggered by pressing backtick (`)
+    tmux {
+        // Send literal backtick (` `)
+        bind "`" { Write 96; SwitchToMode "normal"; }
+
+        // Splits: ` | , ` \ , ` -
+        bind "|" { NewPane "Right"; SwitchToMode "normal"; }
+        bind "\\" { NewPane "Right"; SwitchToMode "normal"; }
+        bind "-" { NewPane "Down"; SwitchToMode "normal"; }
+
+        // New tab (window): ` c
+        bind "c" { NewTab; SwitchToMode "normal"; }
+
+        // Close pane / tab & Detach (standard tmux muscle memory)
+        bind "x" { CloseFocus; SwitchToMode "normal"; }
+        bind "&" { CloseTab; SwitchToMode "normal"; }
+        bind "d" { Detach; }
+        bind "z" { ToggleFocusFullscreen; SwitchToMode "normal"; }
+
+        // Copy Mode replacement (` [ or ` v): opens pane scrollback in Neovim
+        // Select with `v` and yank with `y` directly to macOS clipboard via pbcopy
+        bind "[" { EditScrollback; SwitchToMode "normal"; }
+        bind "v" { EditScrollback; SwitchToMode "normal"; }
+
+        // Quick view of processes (` ~): launches htop in a split
+        bind "~" {
+            Run "htop" {
+                direction "Down"
+            };
+            SwitchToMode "normal";
+        }
+
+        // Preview markdown (` =): runs your existing glow script in a right split
+        bind "=" {
+            Run "bash" "-c" "~/.scripts/tmux-preview-md.sh" {
+                direction "Right"
+            };
+            SwitchToMode "normal";
+        }
+
+        // Switch to pane/tab number (` 1..9)
+        bind "1" { GoToTab 1; SwitchToMode "normal"; }
+        bind "2" { GoToTab 2; SwitchToMode "normal"; }
+        bind "3" { GoToTab 3; SwitchToMode "normal"; }
+        bind "4" { GoToTab 4; SwitchToMode "normal"; }
+        bind "5" { GoToTab 5; SwitchToMode "normal"; }
+        bind "6" { GoToTab 6; SwitchToMode "normal"; }
+        bind "7" { GoToTab 7; SwitchToMode "normal"; }
+        bind "8" { GoToTab 8; SwitchToMode "normal"; }
+        bind "9" { GoToTab 9; SwitchToMode "normal"; }
+
+        // Escape back to normal mode
+        bind "Esc" { SwitchToMode "normal"; }
+        bind "Ctrl c" { SwitchToMode "normal"; }
+    }
+
+    // Scroll mode (for quick keyboard scrolling & searching without opening nvim)
+    scroll {
+        bind "Esc" "q" "Ctrl c" { ScrollToBottom; SwitchToMode "normal"; }
+        bind "e" { EditScrollback; SwitchToMode "normal"; }
+        bind "j" "Down" { ScrollDown; }
+        bind "k" "Up" { ScrollUp; }
+        bind "Ctrl d" "PageDown" "Shift PageDown" { PageScrollDown; }
+        bind "Ctrl u" "PageUp" "Shift PageUp" { PageScrollUp; }
+        bind "g" { ScrollToTop; }
+        bind "G" { ScrollToBottom; }
+        bind "/" { SwitchToMode "entersearch"; SearchInput 0; }
+        bind "n" { Search "down"; }
+        bind "N" { Search "up"; }
+    }
+
+    entersearch {
+        bind "Ctrl c" "Esc" { SwitchToMode "scroll"; }
+        bind "Enter" { SwitchToMode "search"; }
+    }
+
+    search {
+        bind "Esc" "q" "Ctrl c" { ScrollToBottom; SwitchToMode "normal"; }
+        bind "n" { Search "down"; }
+        bind "N" { Search "up"; }
+        bind "e" { EditScrollback; SwitchToMode "normal"; }
+    }
+}
+
