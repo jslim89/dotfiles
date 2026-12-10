@@ -37,6 +37,9 @@ rex.bind(prefix("p"), "client.tab.previous")
 rex.bind(prefix("z"), "pane.zoom")
 rex.bind(prefix("x"), "pane.close")
 
+-- tmux-like copy mode
+rex.bind(prefix("["), "pane.copy_mode.enter")
+
 ---------------------------------------------------------------------
 -- Vim-aware pane navigation (Ctrl+h/j/k/l and Ctrl+\)
 -- Returning false passes the key through to the terminal (i.e. to vim).
