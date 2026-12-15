@@ -78,3 +78,5 @@ if type /opt/homebrew/bin/brew &>/dev/null; then
   export PATH=$PATH:/opt/homebrew/opt/libpq/bin
 fi
 
+eval "$(atuin init zsh)"
+eval "$(zoxide init zsh)"
